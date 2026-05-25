@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Ular Jadul</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        #score-board {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            background-color: #111;
+            border: 4px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .instructions {
+            margin-top: 15px;
+            color: #aaa;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Game Ular (Snake)</h1>
+    <div id="score-board">Skor: <span id="score">0</span></div>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <div class="instructions">Gunakan tombol panah (⬆️ ⬇️ ⬅️ ➡️) di keyboard untuk bergerak.</div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        // Ukuran satu kotak (grid)
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        // Posisi awal ular
+        let snake = [
+            {x: 10, y: 10},
+        ];
+
+        // Posisi awal makanan
+        let food = {x: 5, y: 5};
+
+        // Kecepatan dan arah pergerakan (mulai dengan diam/ke kanan)
+        let dx = 1;
+        let dy = 0;
+
+        let score = 0;
+        let gameInterval;
+
+        // Jalankan game setiap 100 milidetik (makin kecil makin cepat)
+        gameInterval = setInterval(mainGame, 100);
+
+        // Fungsi utama yang diulang-ulang
+        function mainGame() {
+            moveSnake();
+
+            if (checkGameOver()) {
+                clearInterval(gameInterval);
+                alert("Game Over! Skor kamu: " + score);
+                resetGame();
+                return;
+            }
+
+            checkFoodCollision();
+            drawCanvas();
+        }
+
+        // Menggambar ulang layar game
+        function drawCanvas() {
+            // Bersihkan canvas
+            ctx.fillStyle = "#111";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gambar makanan (Warna Merah)
+            ctx.fillStyle = "#ff4d4d";
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+
+            // Gambar ular (Warna Hijau)
+            ctx.fillStyle = "#4CAF50";
+            snake.forEach(part => {
+                ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+            });
+        }
+
+        // Menggerakkan ular berdasarkan arah dx dan dy
+        function moveSnake() {
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+            snake.unshift(head); // Tambah kepala baru di depan
+            snake.pop(); // Hapus ekor paling belakang
+        }
+
+        // Mengubah arah berdasarkan tombol keyboard yang ditekan
+        window.addEventListener("keydown", changeDirection);
+
+        function changeDirection(event) {
+            const keyPressed = event.keyCode;
+            const LEFT = 37;
+            const UP = 38;
+            const RIGHT = 39;
+            const DOWN = 40;
+
+            // Mencegah ular berbalik arah langsung ke tubuhnya sendiri
+            const goingUp = dy === -1;
+            const goingDown = dy === 1;
+            const goingRight = dx === 1;
+            const goingLeft = dx === -1;
+
+            if (keyPressed === LEFT && !goingRight) { dx = -1; dy = 0; }
+            if (keyPressed === UP && !goingDown) { dx = 0; dy = -1; }
+            if (keyPressed === RIGHT && !goingLeft) { dx = 1; dy = 0; }
+            if (keyPressed === DOWN && !goingUp) { dx = 0; dy = 1; }
+        }
+
+        // Cek apakah ular makan makanan
+        function checkFoodCollision() {
+            if (snake[0].x === food.x && snake[0].y === food.y) {
+                score += 10;
+                scoreElement.innerText = score;
+                
+                // Tambah panjang ular dengan tidak menghapus ekor (caranya duplikasi ekor)
+                snake.push({ ...snake[snake.length - 1] }); 
+
+                generateFood();
+            }
+        }
+
+        // Taruh makanan di tempat acak
+        function generateFood() {
+            food.x = Math.floor(Math.random() * tileCount);
+            food.y = Math.floor(Math.random() * tileCount);
+
+            // Pastikan makanan tidak muncul di tubuh ular
+            snake.forEach(part => {
+                if (part.x === food.x && part.y === food.y) {
+                    generateFood();
+                }
+            });
+        }
+
+        // Cek nabrak dinding atau nabrak badan sendiri
+        function checkGameOver() {
+            // Nabrak dinding
+            if (snake[0].x < 0 || snake[0].x >= tileCount || snake[0].y < 0 || snake[0].y >= tileCount) {
+                return true;
+            }
+
+            // Nabrak badan sendiri
+            for (let i = 1; i < snake.length; i++) {
+                if (snake[0].x === snake[i].x && snake[0].y === snake[i].y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Reset ulang game jika kalah
+        function resetGame() {
+            snake = [{x: 10, y: 10}];
+            dx = 1;
+            dy = 0;
+            score = 0;
+            scoreElement.innerText = score;
+            generateFood();
+            gameInterval = setInterval(mainGame, 100);
+        }
+    </script>
+</body>
+</html>
